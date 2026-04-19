@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>EventPulse — Calendar Connected</title>
+  <style>
+    body {
+      margin: 0; display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; font-family: 'DM Sans', sans-serif;
+      background: #0a0a0f; color: #f0eeff;
+    }
+    .card {
+      text-align: center; padding: 40px 48px;
+      background: #12121a; border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 20px;
+    }
+    .icon { font-size: 3rem; margin-bottom: 16px; }
+    h1 { font-size: 1.4rem; margin-bottom: 8px; }
+    p { color: #6b6b8a; font-size: 0.85rem; }
+  </style>
+  <script>
+    window.onload = () => {
+      if (window.opener) {
+        window.opener.location.reload();
+        setTimeout(() => window.close(), 1500);
+      }
+    };
+  </script>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">✅</div>
+    <h1>Calendar Connected!</h1>
+    <p>This window will close automatically…</p>
+  </div>
+</body>
+</html>

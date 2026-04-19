@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EventPulse AI — Your Physical Event Companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface2: #1a1a26;
+      --border: rgba(255,255,255,0.07);
+      --accent: #ff4d6d;
+      --accent2: #7b5ea7;
+      --accent3: #00d4aa;
+      --text: #f0eeff;
+      --muted: #6b6b8a;
+      --user-bubble: linear-gradient(135deg, #ff4d6d22, #7b5ea722);
+      --bot-bubble: #16161f;
+      --radius: 18px;
+      --glow: 0 0 40px rgba(255,77,109,0.15);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Background ── */
+    .bg-grid {
+      position: fixed; inset: 0; z-index: 0;
+      background-image:
+        linear-gradient(rgba(255,77,109,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,77,109,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+    .bg-orb {
+      position: fixed; border-radius: 50%;
+      filter: blur(80px); pointer-events: none; z-index: 0;
+    }
+    .bg-orb-1 { width: 500px; height: 500px; background: rgba(255,77,109,0.08); top: -150px; right: -100px; }
+    .bg-orb-2 { width: 400px; height: 400px; background: rgba(123,94,167,0.07); bottom: -100px; left: -100px; }
+    .bg-orb-3 { width: 300px; height: 300px; background: rgba(0,212,170,0.05); top: 50%; left: 30%; }
+
+    /* ── Header ── */
+    header {
+      position: relative; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(10,10,15,0.8);
+      backdrop-filter: blur(20px);
+    }
+    .logo {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .logo-icon {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 0 20px rgba(255,77,109,0.3);
+    }
+    .logo-text {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800; font-size: 1.3rem;
+      background: linear-gradient(90deg, var(--text), var(--muted));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .logo-badge {
+      font-size: 0.62rem; font-weight: 500; letter-spacing: 0.08em;
+      color: var(--accent3); text-transform: uppercase;
+      background: rgba(0,212,170,0.1); border: 1px solid rgba(0,212,170,0.2);
+      padding: 2px 8px; border-radius: 20px;
+    }
+
+    /* ── Calendar Status ── */
+    #cal-status {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .cal-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.3s;
+    }
+    .cal-dot.connected { background: var(--accent3); box-shadow: 0 0 8px rgba(0,212,170,0.5); }
+    .cal-label { font-size: 0.8rem; color: var(--muted); }
+    #cal-connect-btn {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem; font-weight: 500;
+      padding: 7px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    #cal-connect-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Main Layout ── */
+    main {
+      position: relative; z-index: 10;
+      flex: 1; display: flex; flex-direction: column;
+      max-width: 820px; width: 100%; margin: 0 auto;
+      padding: 0 16px;
+      overflow: hidden;
+    }
+
+    /* ── Welcome Screen ── */
+    #welcome {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; padding: 40px 20px;
+      gap: 24px;
+      animation: fadeUp 0.6s ease both;
+    }
+    .welcome-icon {
+      font-size: 4rem;
+      animation: pulse 3s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    .welcome-title {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 800; line-height: 1.1;
+      background: linear-gradient(135deg, var(--text) 0%, var(--muted) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .welcome-title span {
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .welcome-sub {
+      font-size: 1rem; color: var(--muted); max-width: 480px; line-height: 1.6;
+    }
+    .suggestions {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      justify-content: center; margin-top: 8px;
+    }
+    .suggestion-chip {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem; padding: 9px 18px;
+      border-radius: 40px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .suggestion-chip:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      background: var(--surface2);
+      transform: translateY(-2px);
+    }
+
+    /* ── Chat ── */
+    #chat-area {
+      display: none;
+      flex: 1; overflow-y: auto;
+      padding: 24px 0 12px;
+      scroll-behavior: smooth;
+      gap: 16px;
+      flex-direction: column;
+    }
+    #chat-area::-webkit-scrollbar { width: 4px; }
+    #chat-area::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 2px; }
+
+    .message {
+      display: flex; gap: 10px;
+      animation: fadeUp 0.3s ease both;
+    }
+    .message.user { flex-direction: row-reverse; }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0; align-self: flex-end;
+    }
+    .avatar.bot {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 0 12px rgba(255,77,109,0.2);
+    }
+    .avatar.user { background: var(--surface2); border: 1px solid var(--border); }
+    .bubble {
+      max-width: 75%; padding: 14px 18px;
+      border-radius: var(--radius);
+      font-size: 0.92rem; line-height: 1.6;
+    }
+    .bubble.bot {
+      background: var(--bot-bubble);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .bubble.user {
+      background: var(--user-bubble);
+      border: 1px solid rgba(255,77,109,0.2);
+      border-bottom-right-radius: 4px;
+      text-align: right;
+    }
+
+    /* ── Calendar Card ── */
+    .calendar-card {
+      margin-top: 12px;
+      background: linear-gradient(135deg, rgba(0,212,170,0.08), rgba(123,94,167,0.08));
+      border: 1px solid rgba(0,212,170,0.2);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .calendar-card-info { font-size: 0.82rem; color: var(--text); }
+    .calendar-card-info strong { display: block; font-weight: 600; margin-bottom: 2px; }
+    .calendar-card-info span { color: var(--muted); font-size: 0.76rem; }
+    .add-cal-btn {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem; font-weight: 500;
+      padding: 8px 16px; border-radius: 8px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent3), #00a87d);
+      color: #000; cursor: pointer;
+      transition: all 0.2s; white-space: nowrap;
+    }
+    .add-cal-btn:hover { transform: scale(1.04); box-shadow: 0 0 16px rgba(0,212,170,0.3); }
+    .add-cal-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* ── Typing indicator ── */
+    .typing { display: flex; gap: 5px; align-items: center; padding: 6px 4px; }
+    .typing span {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--muted);
+      animation: bounce 1.2s ease infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.15s; }
+    .typing span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-8px); background: var(--accent); }
+    }
+
+    /* ── Input Bar ── */
+    #input-bar {
+      position: relative; z-index: 10;
+      padding: 14px 0 20px;
+    }
+    .input-wrap {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input-wrap:focus-within {
+      border-color: rgba(255,77,109,0.4);
+      box-shadow: var(--glow);
+    }
+    #user-input {
+      flex: 1;
+      background: none; border: none; outline: none;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem; color: var(--text);
+      resize: none; min-height: 24px; max-height: 120px;
+      line-height: 1.5;
+    }
+    #user-input::placeholder { color: var(--muted); }
+    #send-btn {
+      width: 38px; height: 38px; border-radius: 10px;
+      border: none; cursor: pointer; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff; font-size: 17px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+      box-shadow: 0 0 16px rgba(255,77,109,0.2);
+    }
+    #send-btn:hover { transform: scale(1.08); }
+    #send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); padding: 12px 22px;
+      border-radius: 12px; font-size: 0.85rem;
+      z-index: 100; transition: transform 0.3s ease;
+      white-space: nowrap; pointer-events: none;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+    #toast.success { border-color: rgba(0,212,170,0.4); }
+    #toast.error { border-color: rgba(255,77,109,0.4); }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-orb bg-orb-1"></div>
+  <div class="bg-orb bg-orb-2"></div>
+  <div class="bg-orb bg-orb-3"></div>
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🎪</div>
+      <span class="logo-text">EventPulse AI</span>
+      <span class="logo-badge">Beta</span>
+    </div>
+    <div id="cal-status">
+      <div class="cal-dot" id="cal-dot"></div>
+      <span class="cal-label" id="cal-label">Calendar disconnected</span>
+      <button id="cal-connect-btn" onclick="toggleCalendar()">Connect</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Welcome Screen -->
+    <div id="welcome">
+      <div class="welcome-icon">🎪</div>
+      <h1 class="welcome-title">Your <span>Physical Event</span><br>Experience Companion</h1>
+      <p class="welcome-sub">Discover events, plan your attendance, and add them straight to Google Calendar — all through a conversation.</p>
+      <div class="suggestions">
+        <div class="suggestion-chip" onclick="sendSuggestion(this)">🎵 Find concerts near me this weekend</div>
+        <div class="suggestion-chip" onclick="sendSuggestion(this)">🏟️ Upcoming sports events in my city</div>
+        <div class="suggestion-chip" onclick="sendSuggestion(this)">💻 Tech conferences in June 2025</div>
+        <div class="suggestion-chip" onclick="sendSuggestion(this)">🎭 What should I bring to a festival?</div>
+        <div class="suggestion-chip" onclick="sendSuggestion(this)">🗺️ Best way to get to a stadium event</div>
+      </div>
+    </div>
+
+    <!-- Chat Area -->
+    <div id="chat-area"></div>
+
+    <!-- Input Bar -->
+    <div id="input-bar">
+      <div class="input-wrap">
+        <textarea id="user-input" placeholder="Ask about events, venues, schedules…" rows="1"></textarea>
+        <button id="send-btn" onclick="sendMessage()" title="Send">➤</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast"></div>
+
+  <!-- Callback success overlay -->
+  <div id="auth-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;display:none;align-items:center;justify-content:center;">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:32px 40px;text-align:center;">
+      <div style="font-size:2.5rem;margin-bottom:12px;">✅</div>
+      <div style="font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700;">Calendar Connected!</div>
+      <div style="color:var(--muted);font-size:0.85rem;margin-top:8px;">You can now add events directly from chat.</div>
+    </div>
+  </div>
+
+  <script>
+    // ── State ──────────────────────────────────────────────────────────────
+    let calendarConnected = false;
+    let chatStarted = false;
+
+    // ── Calendar ───────────────────────────────────────────────────────────
+    async function checkCalendarStatus() {
+      const res = await fetch('/calendar/status');
+      const data = await res.json();
+      setCalendarUI(data.connected);
+    }
+
+    function setCalendarUI(connected) {
+      calendarConnected = connected;
+      document.getElementById('cal-dot').classList.toggle('connected', connected);
+      document.getElementById('cal-label').textContent = connected ? 'Calendar connected' : 'Calendar disconnected';
+      document.getElementById('cal-connect-btn').textContent = connected ? 'Disconnect' : 'Connect';
+    }
+
+    async function toggleCalendar() {
+      if (calendarConnected) {
+        await fetch('/calendar/disconnect', { method: 'POST' });
+        setCalendarUI(false);
+        showToast('Google Calendar disconnected', 'info');
+      } else {
+        const res = await fetch('/calendar/auth');
+        const data = await res.json();
+        if (data.auth_url) {
+          const popup = window.open(data.auth_url, 'Google Auth', 'width=500,height=640');
+          const timer = setInterval(async () => {
+            if (popup.closed) {
+              clearInterval(timer);
+              await checkCalendarStatus();
+            }
+          }, 500);
+        } else {
+          showToast(data.error || 'Auth failed', 'error');
+        }
+      }
+    }
+
+    async function addToCalendar(btn, eventData) {
+      if (!calendarConnected) {
+        showToast('Please connect Google Calendar first', 'error');
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Adding…';
+      const res = await fetch('/calendar/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(eventData)
+      });
+      const data = await res.json();
+      if (data.success) {
+        btn.textContent = '✓ Added!';
+        showToast('Event added to Google Calendar 🗓️', 'success');
+        if (data.event_url) setTimeout(() => window.open(data.event_url, '_blank'), 800);
+      } else if (data.needs_auth) {
+        btn.disabled = false; btn.textContent = 'Add to Calendar';
+        showToast('Please connect Google Calendar first', 'error');
+      } else {
+        btn.disabled = false; btn.textContent = 'Add to Calendar';
+        showToast('Failed to add event', 'error');
+      }
+    }
+
+    // ── Chat ───────────────────────────────────────────────────────────────
+    function startChat() {
+      if (chatStarted) return;
+      chatStarted = true;
+      document.getElementById('welcome').style.display = 'none';
+      const ca = document.getElementById('chat-area');
+      ca.style.display = 'flex';
+    }
+
+    function appendMessage(role, text, calendarAction = null) {
+      const ca = document.getElementById('chat-area');
+      const wrap = document.createElement('div');
+      wrap.className = `message ${role}`;
+
+      const avatar = document.createElement('div');
+      avatar.className = `avatar ${role}`;
+      avatar.textContent = role === 'bot' ? '🎪' : '👤';
+
+      const bubble = document.createElement('div');
+      bubble.className = `bubble ${role}`;
+      bubble.innerHTML = formatText(text);
+
+      if (role === 'bot' && calendarAction) {
+        const card = document.createElement('div');
+        card.className = 'calendar-card';
+        const fmt = formatEventDate(calendarAction.start_datetime);
+        card.innerHTML = `
+          <div class="calendar-card-info">
+            <strong>📅 ${calendarAction.title}</strong>
+            <span>${fmt} · ${calendarAction.location || 'Location TBD'}</span>
+          </div>
+          <button class="add-cal-btn">Add to Calendar</button>
+        `;
+        card.querySelector('.add-cal-btn').addEventListener('click', function() {
+          addToCalendar(this, calendarAction);
+        });
+        bubble.appendChild(card);
+      }
+
+      wrap.appendChild(avatar);
+      wrap.appendChild(bubble);
+      ca.appendChild(wrap);
+      ca.scrollTop = ca.scrollHeight;
+    }
+
+    function appendTyping() {
+      const ca = document.getElementById('chat-area');
+      const wrap = document.createElement('div');
+      wrap.className = 'message bot'; wrap.id = 'typing-indicator';
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar bot'; avatar.textContent = '🎪';
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble bot';
+      bubble.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+      wrap.appendChild(avatar); wrap.appendChild(bubble);
+      ca.appendChild(wrap);
+      ca.scrollTop = ca.scrollHeight;
+    }
+
+    function removeTyping() {
+      document.getElementById('typing-indicator')?.remove();
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('user-input');
+      const msg = input.value.trim();
+      if (!msg) return;
+
+      startChat();
+      input.value = ''; input.style.height = 'auto';
+      document.getElementById('send-btn').disabled = true;
+
+      appendMessage('user', msg);
+      appendTyping();
+
+      try {
+        const res = await fetch('/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: msg })
+        });
+        const data = await res.json();
+        removeTyping();
+        if (data.error) {
+          appendMessage('bot', '⚠️ ' + data.error);
+        } else {
+          appendMessage('bot', data.reply, data.calendar_action);
+        }
+      } catch (e) {
+        removeTyping();
+        appendMessage('bot', '⚠️ Connection error. Please try again.');
+      }
+
+      document.getElementById('send-btn').disabled = false;
+      input.focus();
+    }
+
+    function sendSuggestion(el) {
+      document.getElementById('user-input').value = el.textContent.slice(2).trim();
+      sendMessage();
+    }
+
+    // ── Utils ──────────────────────────────────────────────────────────────
+    function formatText(text) {
+      return text
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/\n/g, '<br>');
+    }
+
+    function formatEventDate(iso) {
+      if (!iso) return 'Date TBD';
+      try {
+        return new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      } catch { return iso; }
+    }
+
+    function showToast(msg, type = 'info') {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `show ${type}`;
+      setTimeout(() => t.className = '', 3000);
+    }
+
+    // ── Input auto-resize & keyboard ───────────────────────────────────────
+    document.getElementById('user-input').addEventListener('input', function() {
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+    });
+    document.getElementById('user-input').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
+
+    // ── Init ───────────────────────────────────────────────────────────────
+    checkCalendarStatus();
+
+    // Check if returning from OAuth
+    if (window.opener) window.close();
+  </script>
+</body>
+</html>
